@@ -1,8 +1,8 @@
 {
   "project": "bt-audio-gateway",
-  "version": "0.1.2",
-  "artifact": "bt-audio-gateway-0.1.2.tar.gz",
-  "artifact_url": "https://github.com/azide0x37/bt-audio-gateway/releases/download/v0.1.2/bt-audio-gateway-0.1.2.tar.gz",
-  "sha256": "994222b007cb323099b726dd263cda5838d81e1552054955f7161872d6af3e79",
+  "version": "0.1.3",
+  "artifact": "bt-audio-gateway-0.1.3.tar.gz",
+  "artifact_url": "https://github.com/azide0x37/bt-audio-gateway/releases/download/v0.1.3/bt-audio-gateway-0.1.3.tar.gz",
+  "sha256": "18a8cbab048149028fafeb6b5b1a8d1168bd490d7acd6679b32ee575d14eef09",
   "installer": "install.sh"
 }
