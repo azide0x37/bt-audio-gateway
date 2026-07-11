@@ -22,6 +22,16 @@ Preferred release install:
 curl -fsSL https://github.com/azide0x37/bt-audio-gateway/releases/latest/download/install.sh | sudo sh
 ```
 
+On a fresh install, the installer uses the invoking `sudo` user when the
+legacy `pi` default does not exist. To choose another existing non-root user:
+
+```sh
+curl -fsSL https://github.com/azide0x37/bt-audio-gateway/releases/latest/download/install.sh | sudo MUSTER_AUDIO_USER=audio sh
+```
+
+The installer refuses nonexistent or root audio users and does not report
+success when the configured snapclient instance fails to start.
+
 Development install from a checkout:
 
 ```sh
@@ -71,11 +81,38 @@ UPDATE_MANIFEST_URL='https://github.com/azide0x37/bt-audio-gateway/releases/late
 - `bt-audio-update.service`: checks for release updates.
 - `bt-audio-update.timer`: periodic autoupdate polling with jitter.
 
+## Muster Inspector
+
+The installer ensures the independently versioned shared Muster core, registers
+this implementation, and validates its schema 2 component graph. If this is the
+first Muster implementation on the server, `muster` becomes available in PATH.
+
+```sh
+muster status bt-audio-gateway
+muster inspect component:bt-audio-gateway:unit:bt-audio-watch.service
+muster inspect component:bt-audio-gateway:patterns
+muster explain component:bt-audio-gateway:unit:snapclient-bt@.service
+sudo muster doctor bt-audio-gateway
+```
+
+The full-screen view uses the same graph as `muster export --json`. The T2R1
+pattern claim is intentionally marked partial until the gateway has a complete
+runtime state ledger and outward local-control surface.
+
 ## Update And Rollback
 
 `bt-audio-update.timer` runs `bin/update.sh`. Updates are skipped when `AUTOUPDATE=0`.
 
-The updater fetches a release manifest, downloads the release archive, verifies SHA256, installs it into `/opt/bt-audio-gateway/releases/<version>`, switches `/opt/bt-audio-gateway/current`, restarts services, and runs `doctor.sh`. If the health check fails, it switches back to the prior release and restarts services.
+Install and update operations share a project-scoped transaction lock. The
+updater requires an exact project, semantic version, and lowercase SHA256;
+rejects archive traversal, links, and unexpected top-level paths; and validates
+the embedded `VERSION`, `muster.yaml`, and `muster.lock.json` in private staging.
+It never rewrites an already valid version directory.
+
+The current link, registry entry, and managed systemd units switch as one
+rollback-aware transaction. Graph validation and `doctor.sh` gate completion;
+failure atomically restores the prior pointers and unit files before services
+restart. Logging failures do not change transaction success or rollback.
 
 ## Troubleshooting
 
@@ -105,7 +142,8 @@ sudo -u "$AUDIO_USER" \
 Run the bundled health check:
 
 ```sh
-sudo /opt/bt-audio-gateway/current/bin/doctor.sh
+sudo /opt/bt-audio-gateway/current/bin/doctor.sh --runtime
+sudo /opt/bt-audio-gateway/current/bin/doctor.sh --runtime --json
 ```
 
 ## Home Assistant And Music Assistant
@@ -137,5 +175,9 @@ MUSTER_ROOT="$MUSTER_ROOT" MUSTER_SKIP_PACKAGES=1 ./bin/install.sh
 | versioned install path exists | PASS | `/opt/bt-audio-gateway/releases/<version>` |
 | rollback path exists | PASS | `bin/update.sh` |
 | doctor check exists | PASS | `bin/doctor.sh` |
+| structured doctor evidence exists | PASS | `/run/muster/bt-audio-gateway/observations/doctor.json` |
+| shared Muster command is registered | PASS | `bin/muster-bootstrap.sh`, staged installer test |
+| schema 2 component graph is locked | PASS | `muster.yaml`, `muster.lock.json` |
+| uninstaller preserves shared core | PASS | root cross-service lifecycle test |
 | release artifacts buildable | PASS | `make package` |
 | tests runnable | PASS | `make test` |
